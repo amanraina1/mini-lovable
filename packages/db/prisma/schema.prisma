@@ -30,7 +30,7 @@ model Project {
   title             String?
   initialPrompt     String
   previewUrl        String?
-  status            ProjectStatus
+  status            ProjectStatus @default(IDLE)
   aliveAgentNodeId  String?
   activeSandboxId   String?
   createdAt         DateTime    @default(now())
