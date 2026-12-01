@@ -1,0 +1,88 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String      @id @default(uuid())
+  username  String      @unique
+  password  String
+  name      String
+  createdAt DateTime    @default(now())
+
+  projects  Project[]
+
+  @@map("users")
+}
+
+model Project {
+  id                String      @id @default(uuid())
+  userId            String
+  title             String?
+  initialPrompt     String
+  previewUrl        String?
+  status            ProjectStatus
+  aliveAgentNodeId  String?
+  activeSandboxId   String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  messages          Message[]
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  aliveAgentNode    WorkerNode? @relation(fields: [aliveAgentNodeId], references: [id])
+
+  @@map("projects")
+}
+
+enum ProjectStatus {
+  IDLE
+  RUNNING
+  ERROR
+}
+
+model WorkerNode {
+  id              String        @id @default(uuid())
+  url             String
+  cpuUsage        Float         @default(0)
+  ramUsage        Float         @default(0)
+  status          WorkerStatus
+  lastHeartbeatAt DateTime    @default(now())
+
+  projects        Project[]
+
+  @@map("worker_nodes")
+}
+
+enum WorkerStatus {
+  ONLINE
+  DRAINING
+  OFFLINE
+}
+
+enum MessageType {
+  assistant
+  thinking
+  user
+  tool_call
+  tool_result
+}
+
+model Message {
+  id            String      @id @default(uuid())
+  projectId     String
+  type          MessageType
+  timestamp     DateTime    @default(now())
+  contents      Json
+
+  project       Project     @relation(fields: [projectId], references: [id])
+  @@map("messages")
+}
