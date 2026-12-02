@@ -14,69 +14,70 @@ export async function createProject(req: Request, res: Response) {
         return res.status(400).json({message: "Project id and prompt are required"})
     }
 
-    // check if project already exists, or do we need to create a new one
-    if(!projectId) {
-        const project = await db.project.create({
-            data: {
-                userId: "2", // todo: add the logged in user id
-                initialPrompt: prompt
-            }
-        });
-
-        projectId = project.id;
-    } else {
-        const project = await db.project.findUnique({
+    try {
+        // check if project already exists, or do we need to create a new one
+        let project = await db.project.findUnique({
             where: {
-                id: projectId
+                id: projectId,
                 // todo: add the check that in this project userId is the logged in user id
+                userId: "59140d6d-db04-40e9-b6e2-de5c7b76fa27"
             }
         });
 
-        projectId = project?.id;
-    }
-
-    // now check if there is any active sandbox for this project, if not, then create and assign
-    let project = await db.project.findUnique({
-        where: {
-            id: projectId
+        if(!project) {
+            project = await db.project.create({
+                data: {
+                    userId: "59140d6d-db04-40e9-b6e2-de5c7b76fa27", // todo: add the logged in user id
+                    initialPrompt: prompt
+                }
+            });
         }
-    });
 
-    let sandboxId;
-    let previewUrl;
+        let previewUrl;
 
-    if(!project?.activeSandboxId) {
+        if(!project.activeSandboxId) {
+            const sandbox = await createSandbox();
 
-        const sandbox = await createSandbox();
+            project = await db.project.update({
+                where: {
+                    id: project.id
+                },
+                data: {
+                    activeSandboxId: sandbox.sandboxId,
+                    previewUrl: sandbox.previewUrl
+                }
+            });
 
-        project = await db.project.update({
-            where: {
-                id: project?.id
-            },
-            data: {
-                activeSandboxId: sandbox.sandboxId,
-                previewUrl: sandbox.previewUrl
-            }
-        });
+            previewUrl = sandbox.previewUrl;
+        } else {
+            previewUrl = project.previewUrl;
+        }
 
-        previewUrl = sandbox.previewUrl;
-        sandboxId = sandbox.sandboxId;
-    } else {
-        previewUrl = project.previewUrl;
-        sandboxId = project.activeSandboxId;
+        // and now call the orchestrator with the project id and the prompt
+        const workerNode = await pushMessage(projectId, prompt);
+
+        console.log("[MODULE: BE] [WORKER NODE]: ", workerNode)
+
+        // send the preview url to the frontend
+        return res.status(200).json({success: true, previewUrl, workerNodeUrl: workerNode?.url});
+
+    } catch (err) {
+        console.log("[MODULE: BE] ", err)
+        res.status(500).json({success: false, message: "Something wrong"})
     }
-
-    // and now call the orchestrator with the project id and the prompt
-    await pushMessage(projectId, prompt);
-
-    // send the preview url to the frontend
-    return res.status(200).json({success: true, previewUrl});
 }
 
 async function pushMessage(projectId: string, prompt: string) {
 
-    const response = await axios.post(`${ORCHESTRATOR_URL}/push/message`, {
-        projectId,
-        prompt
-    });
+    try {
+        const response = await axios.post(`${ORCHESTRATOR_URL}/push/message`, {
+            projectId,
+            prompt
+        });
+
+        return response.data;
+    } catch (err) {
+        console.log("[MODULE: BE] ", err)
+        throw err;
+    }
 }
