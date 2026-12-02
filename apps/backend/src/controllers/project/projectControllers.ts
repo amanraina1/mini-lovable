@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
-import { prisma as db, prisma } from "@repo/db";
+import { prisma as db } from "@repo/db";
+import { createSandbox } from "@repo/sandbox";
 
 export async function createProject(req: Request, res: Response) {
 
@@ -28,18 +29,33 @@ export async function createProject(req: Request, res: Response) {
     }
 
     // now check if there is any active sandbox for this project, if not, then create and assign
-    const project = await db.project.findUnique({
+    let project = await db.project.findUnique({
         where: {
             id: projectId
         }
     });
 
     let sandboxId;
+    let previewUrl;
+
     if(!project?.activeSandboxId) {
-        // create a e2b sandbox and store the id in the db
-    } else {
-        sandboxId = project.activeSandboxId
+
+        const sandbox = await createSandbox();
+
+        project = await db.project.update({
+            where: {
+                id: project?.id
+            },
+            data: {
+                activeSandboxId: sandbox.sandboxId
+            }
+        });
     }
+    sandboxId = project.activeSandboxId;
 
     // and now call the orchestrator with the project id and the prompt
+
+
+    // send the preview url to the frontend
+    return res.status(200).json({success: true, previewUrl});
 }
