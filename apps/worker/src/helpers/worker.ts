@@ -5,6 +5,7 @@ import { prisma as db } from "@repo/db";
 const agentLoops = new Map<string, Agent>();
 
 export async function startWorker(req: Request, res: Response) {
+    console.log("[MODULE: WORKER] Got the request with this body", req.body)
     const { projectId, prompt } = req.body;
 
     if(!projectId || !prompt) {

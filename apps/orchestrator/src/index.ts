@@ -4,13 +4,14 @@ import { prisma as db } from "@repo/db"
 import axios from "axios";
 
 const app = express();
+app.use(express.json());
 
 const PORT = process.env.PORT || 3003;
 
 async function pushTheMessageToWorker(url: string, projectId: string, prompt: string) {
-
+    console.log(url)
     try {
-        await axios.post(`${url}/api/message`, {
+        await axios.post(`${url}/api/v1/push/message`, {
             projectId,
             prompt
         });
@@ -20,6 +21,8 @@ async function pushTheMessageToWorker(url: string, projectId: string, prompt: st
 }
 
 async function pushMessages(req: Request, res: Response) {
+
+    console.log("[MODULE: ORCHESTRATOR] Got the request with this body", req.body)
 
     const { projectId, prompt } = req.body
 
@@ -86,7 +89,7 @@ async function pushMessages(req: Request, res: Response) {
         return res.status(200).json({success: true, url : workerUrl});
 
     } catch (err) {
-        console.log("[MODULE: ORCHESTRATOR] ", err)
+        // console.log("[MODULE: ORCHESTRATOR] ", err.message)
         res.status(500).json({success: false, message: "Something wrong"})
     }
 }
@@ -94,5 +97,5 @@ async function pushMessages(req: Request, res: Response) {
 app.post("/api/v1/push/message", pushMessages);
 
 app.listen(PORT, () => {
-    console.log(`Server is listening at PORT: ${PORT}`)
+    console.log(`Orchestrator server is listening at PORT: ${PORT}`)
 })

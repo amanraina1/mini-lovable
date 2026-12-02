@@ -7,6 +7,7 @@ const ORCHESTRATOR_URL = process.env.ORCHESTRATOR_URL || "http://localhost:3002"
 
 export async function createProject(req: Request, res: Response) {
 
+    //todo: handle validation using zod
     let { projectId } = req.body;
     const { prompt } = req.body;
 
@@ -15,22 +16,29 @@ export async function createProject(req: Request, res: Response) {
     }
 
     try {
-        // check if project already exists, or do we need to create a new one
-        let project = await db.project.findUnique({
-            where: {
-                id: projectId,
-                // todo: add the check that in this project userId is the logged in user id
-                userId: "59140d6d-db04-40e9-b6e2-de5c7b76fa27"
-            }
-        });
-
-        if(!project) {
+        let project;
+        if(!projectId) {
             project = await db.project.create({
                 data: {
                     userId: "59140d6d-db04-40e9-b6e2-de5c7b76fa27", // todo: add the logged in user id
                     initialPrompt: prompt
                 }
             });
+        } else {
+            // check if project already exists, or do we need to create a new one
+            project = await db.project.findUnique({
+                where: {
+                    id: projectId,
+                    // todo: add the check that in this project userId is the logged in user id
+                    userId: "59140d6d-db04-40e9-b6e2-de5c7b76fa27"
+                }
+            });
+        }
+
+        projectId = project?.id
+
+        if(!project || !projectId) {
+            return res.status(500).json({success: false, message: "[MODULE: BE]: Project not found"})
         }
 
         let previewUrl;
@@ -59,10 +67,10 @@ export async function createProject(req: Request, res: Response) {
         console.log("[MODULE: BE] [WORKER NODE]: ", workerNode)
 
         // send the preview url to the frontend
-        return res.status(200).json({success: true, previewUrl, workerNodeUrl: workerNode?.url});
+        return res.status(200).json({success: true, projectId, previewUrl, workerNodeUrl: workerNode?.url});
 
     } catch (err) {
-        console.log("[MODULE: BE] ", err)
+        // console.log("[MODULE: BE] ", err.message)
         res.status(500).json({success: false, message: "Something wrong"})
     }
 }
@@ -74,6 +82,8 @@ async function pushMessage(projectId: string, prompt: string) {
             projectId,
             prompt
         });
+
+        console.log("GOT THE RESPONSE: ", response.data)
 
         return response.data;
     } catch (err) {

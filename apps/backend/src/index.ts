@@ -9,5 +9,5 @@ app.use("/api/v1", apiRoutes)
 const PORT = process.env.PORT || 3001;
 
 app.listen(PORT, () => {
-    console.log(`Server is listening at PORT: ${PORT}`)
+    console.log(`Primary backend server is listening at PORT: ${PORT}`)
 })

@@ -2,11 +2,12 @@ import express from "express";
 import { startWorker } from "./helpers/worker";
 
 const app = express();
+app.use(express.json());
 
-app.get("/api/v1/push/message", startWorker)
+app.post("/api/v1/push/message", startWorker)
 
 const PORT = process.env.PORT || 3005;
 
 app.listen(PORT, () => {
-    console.log(`Server is listening at PORT: ${PORT}`)
+    console.log(`Worker server is listening at PORT: ${PORT}`)
 })
