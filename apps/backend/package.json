@@ -15,8 +15,9 @@
     "typescript": "^7"
   },
   "dependencies": {
-    "express": "^5.3.0",
     "@repo/db": "workspace:*",
-    "@repo/sandbox": "workspace:*"
+    "@repo/sandbox": "workspace:*",
+    "axios": "^1.21.1",
+    "express": "^5.3.0"
   }
 }

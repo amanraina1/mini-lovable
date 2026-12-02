@@ -1,11 +1,18 @@
 import type { Request, Response } from "express";
 import { prisma as db } from "@repo/db";
 import { createSandbox } from "@repo/sandbox";
+import axios from "axios"
+
+const ORCHESTRATOR_URL = process.env.ORCHESTRATOR_URL || "http://localhost:3002"
 
 export async function createProject(req: Request, res: Response) {
 
     let { projectId } = req.body;
     const { prompt } = req.body;
+
+    if(!prompt) {
+        return res.status(400).json({message: "Project id and prompt are required"})
+    }
 
     // check if project already exists, or do we need to create a new one
     if(!projectId) {
@@ -47,15 +54,29 @@ export async function createProject(req: Request, res: Response) {
                 id: project?.id
             },
             data: {
-                activeSandboxId: sandbox.sandboxId
+                activeSandboxId: sandbox.sandboxId,
+                previewUrl: sandbox.previewUrl
             }
         });
+
+        previewUrl = sandbox.previewUrl;
+        sandboxId = sandbox.sandboxId;
+    } else {
+        previewUrl = project.previewUrl;
+        sandboxId = project.activeSandboxId;
     }
-    sandboxId = project.activeSandboxId;
 
     // and now call the orchestrator with the project id and the prompt
-
+    await pushMessage(projectId, prompt);
 
     // send the preview url to the frontend
     return res.status(200).json({success: true, previewUrl});
+}
+
+async function pushMessage(projectId: string, prompt: string) {
+
+    const response = await axios.post(`${ORCHESTRATOR_URL}/push/message`, {
+        projectId,
+        prompt
+    });
 }
